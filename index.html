@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja automática · TCM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="glow"></div>
+<div id="glowb"></div>
+<div id="gtop"><img id="g-logo" alt=""><b id="g-make"></b><span id="g-model"></span></div>
+<div id="stats"></div>
+<div id="hud"></div>
+<div id="hudl"></div>
+<div id="hframe"></div>
+<header class="nav">
+  <div class="brand"><span class="mark"></span><span id="brand"></span></div>
+  <div class="counter"><b id="cur">01</b> / <span id="tot">25</span></div>
+</header>
+<aside id="panel" class="panel" data-variant="hero">
+  <div class="kicker" id="p-kicker"></div>
+  <h2 id="p-title"></h2>
+  <p id="p-text"></p>
+  <ul id="p-list"></ul>
+  <div class="term" id="p-term"></div>
+  <div class="snote" id="p-note"></div>
+</aside>
+<div id="fade"></div>
+<div id="cover"><div class="c-inner"><h1 id="c-title"></h1><p id="c-sub"></p></div></div>
+<canvas id="cars"></canvas>
+<button id="play" class="play" type="button">Jugar</button>
+<div id="marker"><i></i><s></s><div class="tag"><b id="m-label"></b><em id="m-sub"></em></div></div>
+<div class="hint" id="hint">Arrastra el carro · Desliza para viajar</div>
+<div class="progress"><i id="bar"></i></div>
+<div class="note" id="note"></div>
+<div id="loader"><span>Cargando</span><span id="loader-pct">0%</span></div>
+<main id="track"></main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
