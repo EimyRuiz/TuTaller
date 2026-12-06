@@ -926,16 +926,21 @@ function anchorPoint(nx, ny, depth, out) { // nx, ny = fracción de pantalla (y 
   camera.getWorldDirection(_fw);
   return out.copy(camera.position).addScaledVector(_av, depth / _av.dot(_fw));
 }
-function phoneLayout() { return window.innerWidth <= 700 || window.innerWidth / window.innerHeight < 1.0; }
+// celular acostado (poca altura): la misma condición que usa el CSS en "@media (max-height: 520px) and (orientation: landscape)"
+const landMQ = window.matchMedia('(max-height: 520px) and (orientation: landscape)');
+// celular en vertical (o ventana angosta). Un celular acostado NO cuenta aquí aunque mida menos de 700 px de ancho.
+function phoneLayout() { return (window.innerWidth <= 700 || window.innerWidth / window.innerHeight < 1.0) && !landMQ.matches; }
+function landLayout() { return landMQ.matches; }
 function layoutHolo() {
   camera.updateMatrixWorld();
   const phone = phoneLayout();
   const squarish = !phone && window.innerWidth / window.innerHeight < 1.45;   // ventana mediana: los datos ocupan la derecha, la pieza pasa a la esquina de arriba a la izquierda
   const D = camera.position.distanceTo(_tg.set(cam.tx, cam.ty, cam.tz));
-  if (phone && zone.on) {
-    // celular: la pieza flota arriba a la derecha, DENTRO de la zona 3D (la franja libre entre el encabezado y la tarjeta)
-    const H = window.innerHeight;
-    anchorPoint(0.68, (zone.top + 0.26 * (zone.bottom - zone.top)) / H, D, boardPos);
+  if (zone.on) {
+    // celular (vertical u horizontal): la pieza flota arriba DENTRO de la zona 3D (la parte libre de la pantalla)
+    const W = window.innerWidth, H = window.innerHeight;
+    const fx = phone ? 0.68 : 0.5, fy = phone ? 0.26 : 0.2;   // vertical: arriba a la derecha · horizontal: arriba al centro
+    anchorPoint((zone.left + fx * (zone.right - zone.left)) / W, (zone.top + fy * (zone.bottom - zone.top)) / H, D, boardPos);
     return;
   }
   const b = phone ? [0.8, 0.44] : squarish ? [0.2, 0.26] : [0.5, 0.25];   // la pieza flota arriba, en el centro, como la figura de la referencia
@@ -943,52 +948,70 @@ function layoutHolo() {
 }
 
 // ---------- Celular: zona 3D ----------
-// En celular los paneles se apilan abajo (panel de datos al fondo y la tarjeta de texto encima).
-// El canvas sigue ocupando toda la pantalla, pero la cámara "encuadra" la escena solo en la franja libre de arriba
-// (entre el encabezado y la tarjeta). Así el carro y la pieza se ven completos y no quedan detrás de los paneles.
+// En celular los paneles ocupan parte de la pantalla:
+//   · vertical: se apilan abajo (panel de datos al fondo y la tarjeta de texto encima) → la zona 3D es la franja de arriba
+//   · horizontal: tarjeta a la izquierda y panel de datos a la derecha → la zona 3D es la columna del centro
+// El canvas sigue ocupando toda la pantalla, pero la cámara "encuadra" la escena solo en esa zona libre.
+// Así el carro y la pieza se ven completos y no quedan detrás de los paneles.
 // No cambia ninguna cámara de scenes.js: solo cambia EN QUÉ PARTE de la pantalla se dibuja la imagen.
-const zone = { top: 0, bottom: 0, on: false };
-const boxH = { panel: 0, hud: 0, head: 0 };       // alturas medidas (se actualizan solo cuando cambian)
+const zone = { left: 0, right: 0, top: 0, bottom: 0, on: false };
+const boxH = { panel: 0, hud: 0, head: 0, panelR: 0, hudL: 0 };   // medidas de los paneles (se actualizan solo cuando cambian)
 const medir = () => {
   boxH.panel = panel.offsetHeight;
   boxH.hud = hudEl.offsetHeight;
+  boxH.panelR = panel.offsetLeft + panel.offsetWidth;   // borde derecho de la tarjeta
+  boxH.hudL = hudEl.offsetLeft;                         // borde izquierdo del panel de datos
   const g = $('gtop');
   boxH.head = Math.max(document.querySelector('.nav').offsetHeight, g.offsetTop + g.offsetHeight);
 };
 new ResizeObserver(medir).observe(panel);
 new ResizeObserver(medir).observe(hudEl);
+window.addEventListener('resize', medir);
 let hudHvar = -1;                                 // último valor escrito en la variable CSS --hud-h
 function phoneZone(dt, tour, hk) {
   const W = window.innerWidth, H = window.innerHeight;
+  const phone = phoneLayout(), land = landLayout();
   const variant = panel.dataset.variant;
   // solo en celular y en las tarjetas del estudio TCM/ECM (la escena final conserva su encuadre de pantalla completa)
-  const activo = phoneLayout() && !tour && variant !== 'end';
-  // la tarjeta de texto se sienta encima del panel de datos: el CSS usa la variable --hud-h
-  const hudVis = activo && hk > 0.01 ? boxH.hud : 0;
+  const activo = (phone || land) && !tour && variant !== 'end';
+  const hudOn = activo && hk > 0.01;
+  // vertical: la tarjeta de texto se sienta encima del panel de datos (el CSS usa la variable --hud-h)
+  const hudVis = hudOn && phone ? boxH.hud : 0;
   if (hudVis !== hudHvar) { hudHvar = hudVis; document.documentElement.style.setProperty('--hud-h', hudVis + 'px'); }
-  if (!phoneLayout() || (!activo && !zone.on)) {
+  if (!(phone || land) || (!activo && !zone.on)) {
     // computador, o celular fuera del estudio: cámara normal, de pantalla completa
     if (zone.on) { zone.on = false; camera.clearViewOffset(); resize(); }
     return;
   }
-  // franja libre: desde el encabezado hasta el borde de arriba de la tarjeta de texto (o toda la pantalla si ya no aplica)
-  const story = variant === 'story';
-  const bajoPanel = hudVis ? hudVis + 18 : 0;     // 8 px de margen abajo + 10 px entre panel de datos y tarjeta
-  const topT = activo ? boxH.head + 4 : 0;
-  const botT = activo ? Math.max(topT + 120, H - bajoPanel - boxH.panel + (story ? 40 : 0) - 6) : H;
-  if (!zone.on) { zone.on = true; zone.top = topT; zone.bottom = botT; }
+  // zona libre a la que se quiere llegar (o toda la pantalla si ya no aplica)
+  let L = 0, R = W, T = 0, B = H;
+  if (activo && phone) {
+    // vertical: desde el encabezado hasta el borde de arriba de la tarjeta de texto
+    const bajoPanel = hudVis ? hudVis + 18 : 0;   // 8 px de margen abajo + 10 px entre panel de datos y tarjeta
+    T = boxH.head + 4;
+    B = Math.max(T + 120, H - bajoPanel - boxH.panel + (variant === 'story' ? 40 : 0) - 6);
+  } else if (activo) {
+    // horizontal: entre la tarjeta (izquierda) y el panel de datos (derecha), debajo del encabezado
+    L = variant === 'show' ? boxH.panelR + 6 : 0;
+    R = hudOn ? boxH.hudL - 6 : W;
+    T = boxH.head + 2;
+    if (R - L < 160) { L = 0; R = W; }            // por si las medidas aún no están listas
+  }
+  if (!zone.on) { zone.on = true; zone.left = L; zone.right = R; zone.top = T; zone.bottom = B; }
   const k = 1 - Math.exp(-dt * 6);                // movimiento suave cuando cambia el tamaño de la tarjeta
-  zone.top += (topT - zone.top) * k;
-  zone.bottom += (botT - zone.bottom) * k;
-  // al salir del estudio, cuando la franja ya volvió a ser toda la pantalla, se quita el encuadre especial
-  if (!activo && zone.top < 0.5 && H - zone.bottom < 0.5) { zone.on = false; camera.clearViewOffset(); resize(); return; }
-  const zh = zone.bottom - zone.top;
-  camera.aspect = W / zh;
-  // ángulo de visión: más abierto si la franja es alta y angosta, normal si es ancha (sin saltos)
+  zone.left += (L - zone.left) * k; zone.right += (R - zone.right) * k;
+  zone.top += (T - zone.top) * k; zone.bottom += (B - zone.bottom) * k;
+  // al salir del estudio, cuando la zona ya volvió a ser toda la pantalla, se quita el encuadre especial
+  if (!activo && zone.left < 0.5 && W - zone.right < 0.5 && zone.top < 0.5 && H - zone.bottom < 0.5) {
+    zone.on = false; camera.clearViewOffset(); resize(); return;
+  }
+  const zw = zone.right - zone.left, zh = zone.bottom - zone.top;
+  camera.aspect = zw / zh;
+  // ángulo de visión: más abierto si la zona es alta y angosta, normal si es ancha (sin saltos)
   const t = Math.min(1, Math.max(0, (camera.aspect - 0.7) / 0.3));
   camera.fov = 58 - 20 * t;
-  // la imagen "completa" mide W × zh y se dibuja empezando en zone.top (lo de afuera también se ve: el fondo sigue)
-  camera.setViewOffset(W, zh, 0, -zone.top, W, H);
+  // la imagen "completa" mide zw × zh y se dibuja en la zona (lo de afuera también se ve: el fondo sigue)
+  camera.setViewOffset(zw, zh, -zone.left, -zone.top, W, H);
   camera.updateProjectionMatrix();
 }
 
@@ -1435,7 +1458,7 @@ function frame() {
     // en el estudio: si la pantalla es angosta, la cámara se aleja lo justo para que el carro quepa completo
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = Math.hypot(cam.px - cam.tx, cam.py - cam.ty, cam.pz - cam.tz);
-    const need = (phoneLayout() ? 2.6 : 3.3) / (tanH * dist * camera.aspect);
+    const need = (phoneLayout() || zone.on ? 2.6 : 3.3) / (tanH * dist * camera.aspect);   // en la zona 3D del celular el carro se ve más de cerca
     const f = 1 + (Math.min(2.4, Math.max(1, need)) - 1) * cam.fit;
     if (camera.aspect < 0.8) cam.ty -= 0.5 * cam.fit;
     cam.px = cam.tx + (cam.px - cam.tx) * f; cam.py = cam.ty + (cam.py - cam.ty) * f; cam.pz = cam.tz + (cam.pz - cam.tz) * f;
@@ -1528,13 +1551,15 @@ function frame() {
       el.style.transform = 'translate(' + ((_tp.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px,' + ((-_tp.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px)';
       // en celular la etiqueta se esconde si su texto (que cuelga ~65 px bajo el punto) caería sobre la tarjeta de texto
       const sy = (-_tp.y * 0.5 + 0.5) * window.innerHeight;
-      const tapa = zone.on && (sy + 65 > zone.bottom || sy < zone.top);
-      el.style.opacity = (_tp.z < 1 && !tapa ? Math.min(1, Math.max(0, (hk - 0.45) * 3)) * (cam.mode === ch ? 1 : 0.45) : 0).toFixed(2);
-      el.classList.toggle('on', cam.mode === ch);
-      // en celular, si el texto de la etiqueta no cabe a la derecha del punto, se voltea hacia la izquierda
       const sx = (_tp.x * 0.5 + 0.5) * window.innerWidth;
       if (!el._w) el._w = el.lastChild.offsetWidth;          // ancho del texto (se mide una sola vez)
-      el.classList.toggle('flip', zone.on && sx + el._w + 20 > window.innerWidth);
+      const noCabeDer = sx + el._w + 20 > zone.right, noCabeIzq = sx - el._w - 20 < zone.left;
+      // se esconde si caería fuera de la zona 3D (sobre la tarjeta o el panel de datos) o si no cabe por ningún lado
+      const tapa = zone.on && (sy + 65 > zone.bottom || sy < zone.top || sx < zone.left || sx > zone.right || (noCabeDer && noCabeIzq));
+      el.style.opacity = (_tp.z < 1 && !tapa ? Math.min(1, Math.max(0, (hk - 0.45) * 3)) * (cam.mode === ch ? 1 : 0.45) : 0).toFixed(2);
+      el.classList.toggle('on', cam.mode === ch);
+      // en celular, si el texto de la etiqueta no cabe a la derecha del punto (dentro de la zona 3D), se voltea hacia la izquierda
+      el.classList.toggle('flip', zone.on && noCabeDer);
     });
   } else { stageTags.ecm.style.opacity = '0'; stageTags.tcm.style.opacity = '0'; }
   const pulse = Math.sin(Math.PI * hk);

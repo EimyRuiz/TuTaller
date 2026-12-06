@@ -606,7 +606,7 @@ body { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 }
 
 /* ===== v27 · CELULAR — parte 2: tarjeta de texto compacta (menos espacio, misma información, letra mínima 11 px) ===== */
-@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+@media (max-width: 700px), (max-aspect-ratio: 1/1), (max-height: 520px) and (orientation: landscape) {
   .panel[data-variant='show'] { padding: 10px 13px 9px; }
   .panel[data-variant='show'] .kicker { font-size: 11px; letter-spacing: .18em; margin-bottom: 3px; }
   .panel[data-variant='show'] h2 { font-size: clamp(18px, 5vw, 21px); line-height: 1.1; margin-bottom: 4px; }
@@ -627,7 +627,7 @@ body { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 }
 
 /* ===== v28 · CELULAR — parte 3: panel de datos en UNA columna, sin cortes, letra mínima 11 px ===== */
-@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+@media (max-width: 700px), (max-aspect-ratio: 1/1), (max-height: 520px) and (orientation: landscape) {
   #hud { grid-template-columns: 1fr; grid-auto-rows: min-content; gap: 4px; }
   #hud .pn { grid-column: 1 / -1 !important; grid-row: auto !important; padding: 5px 9px; overflow: visible; }
   /* lo repetido o solo decorativo no se muestra en celular: el título (ya está en la tarjeta de texto),
@@ -677,3 +677,53 @@ body { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .stag.flip s { transform: rotate(30deg); }
 .stag.flip b { left: auto; right: 14px; border-left: 0; border-right: 3px solid #5db6ff; }
 .stag.flip.on b { border-right-color: #fff; }
+
+/* ===== v29 · parte 4: tableta en vertical — la tarjeta y el panel de datos no se estiran a todo lo ancho ===== */
+@media (min-width: 600px) and (max-aspect-ratio: 1/1) {
+  .panel[data-variant='show'], #hud { left: max(10px, calc(50% - 300px)); right: max(10px, calc(50% - 300px)); }
+  .panel[data-variant='show'] li, .panel[data-variant='show'] p { font-size: 14px; }
+}
+
+/* ===== v29 · parte 4: celular ACOSTADO (poca altura) — tarjeta a la izquierda, carro y pieza al centro, datos a la derecha =====
+   La columna del centro la calcula main.js (phoneZone) con las medidas de la tarjeta y del panel de datos. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .nav { padding: 8px 14px; font-size: 11px; letter-spacing: .14em; }
+  #gtop { top: 6px; }
+  #gtop b { font-size: 14px; letter-spacing: .3em; padding-left: .3em; }
+  #gtop span { margin-top: 2px; font-size: 11px; letter-spacing: .2em; padding-left: .2em; }
+  #gtop::after { display: none; }
+  #hudl, #hframe, .note { display: none; }
+  /* tarjeta de texto: columna izquierda, debajo del encabezado */
+  .panel[data-variant='show'] {
+    left: 10px; right: auto; top: 44px; bottom: auto; width: min(300px, 36vw); max-height: none; overflow: visible;
+    padding: 10px 13px 9px; border: 1px solid rgba(110,210,255,.6);
+    background: linear-gradient(135deg, rgba(12,64,130,.42), rgba(3,22,56,.72)); box-shadow: 0 0 14px rgba(60,180,255,.25);
+    transform: translateY(16px);
+  }
+  .panel[data-variant='show'].on { transform: none; }
+  .panel[data-variant='show'].out { transform: translateY(-16px); }
+  .panel[data-variant='show'].pre { transform: translateY(16px); }
+  .panel[data-variant='show']::before, .panel[data-variant='show']::after { display: block; }
+  /* panel de datos: columna derecha */
+  #hud { left: auto; right: 10px; top: 44px; bottom: auto; width: clamp(220px, 32vw, 270px); height: auto; max-height: none;
+    grid-template-rows: none; align-content: start; overflow: visible; }
+  /* como en vertical: sin barras ni ondas decorativas */
+  #hud .pn:has(.eq), #hud .pn:has(.wave), #hud .foot { display: none; }
+  /* "Qué es": cajas de sensores/actuadores más angostas para que quepan con el círculo */
+  #hud .nd { padding: 3px 5px; }
+  #hud .nd b { font-size: 11px; }
+  /* "Cómo funciona": el nombre de cada entrada parte en dos renglones bajo su círculo (no se montan entre sí) */
+  #hud .row3 .ring em { white-space: normal; width: 70px; left: 50%; right: auto; transform: translateX(-50%); top: 100%; bottom: auto; margin-top: 2px; line-height: 1.1; }
+  #hud .row3 .ring:has(em:not(:empty)) { margin-bottom: 28px; }
+  /* "Cómo se daña": el significado va debajo del código (la columna es angosta) */
+  #hud .cd { grid-template-columns: 1fr; }
+  #hud .cd em { grid-column: auto; }
+  .stag b { top: 30px; font-size: 11px; padding: 3px 7px; }
+  .stag s { height: 36px; }
+}
+/* celular acostado pequeño (ej. 640×360): en "Qué es" se quitan las líneas punteadas para que quepan las dos cajas y el círculo */
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
+  #hud .flow .ln { display: none; }
+  #hud .flow { justify-content: space-between; }
+  #hud .flow .ring.big { width: 44px; }
+}
