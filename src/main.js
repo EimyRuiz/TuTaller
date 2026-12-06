@@ -43,8 +43,24 @@ scene.fog = new THREE.Fog(0x050506, 9, 24); // niebla negra: el fondo se "come" 
 
 const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 80);
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+// ---------- Modo ligero (LITE) ----------
+// En celulares y equipos lentos la página dibuja menos cosas para que no se trabe.
+// En un computador normal LITE es false y todo queda exactamente igual que antes.
+//   ?lite  en la dirección → fuerza el modo ligero (para probarlo en el computador)
+//   ?full  en la dirección → fuerza el modo normal (aunque sea un celular)
+const params = new URLSearchParams(location.search);
+// ¿Es pantalla de celular? Es la misma regla de phoneLayout() (más abajo), más el celular acostado.
+// La escribimos aquí porque phoneLayout() todavía no existe en este punto del archivo.
+const pantallaCelular = window.innerWidth <= 700 || window.innerWidth / window.innerHeight < 1 ||
+  window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
+const equipoLento = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; // si el navegador no lo dice, se asume que es bueno
+const LITE = !params.has('full') && (params.has('lite') || pantallaCelular || equipoLento);
+if (LITE) console.log('Modo ligero activado');
+
+// antialias suaviza los bordes "en escalera", pero cuesta mucho en celular
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !LITE });
+// pixelRatio: cuántos pixeles reales se dibujan por cada pixel de la página. 1 = lo mínimo (mucho más liviano)
+renderer.setPixelRatio(LITE ? 1 : Math.min(window.devicePixelRatio, 1.75));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 
@@ -61,20 +77,35 @@ const rimRed = new THREE.PointLight(0xff2a2a, 55, 16, 1.6); // luz roja de contr
 rimRed.position.set(-3.5, 1.6, -3.5);
 scene.add(rimRed);
 
+// En modo ligero las luces de relleno NO se agregan a la escena: cada luz hace más lento cada pixel,
+// aunque esté apagada. Solo quedan las imprescindibles: el foco principal (key) y el contraluz rojo (rimRed).
 const fillBlue = new THREE.PointLight(0x6a86ff, 14, 14, 1.8);
 fillBlue.position.set(4, 1, -2);
-scene.add(fillBlue);
+if (!LITE) scene.add(fillBlue);
 
 // Luz extra que se enciende cuando el carro desaparece y queda solo la caja
 const gbLight = new THREE.PointLight(0xffffff, 0, 8, 1.6);
 gbLight.position.set(1.4, 1.5, 1.6);
-scene.add(gbLight);
+if (!LITE) scene.add(gbLight);
 
 // ---------- 4. Piso de garaje ----------
 // Piso brillante que refleja el carro (como en un showroom). Encima lleva un velo oscuro con degradado:
 // cerca del carro se ve el reflejo y hacia los bordes se pierde en el fondo.
 let floor, floorVeil = null;
-try {
+if (LITE) {
+  // Modo ligero: sin espejo (el Reflector dibuja la escena DOS veces en cada cuadro).
+  // En su lugar, un plano con un degradado: más claro en el centro (como el brillo bajo el carro) y negro hacia los bordes.
+  const lc = document.createElement('canvas');
+  lc.width = lc.height = 256;
+  const lg = lc.getContext('2d');
+  const brillo = lg.createRadialGradient(128, 128, 4, 128, 128, 128);
+  brillo.addColorStop(0, 'rgb(46,46,54)'); brillo.addColorStop(0.18, 'rgb(28,28,33)');
+  brillo.addColorStop(0.45, 'rgb(12,12,14)'); brillo.addColorStop(0.85, 'rgb(5,5,6)'); brillo.addColorStop(1, 'rgb(5,5,6)');
+  lg.fillStyle = brillo; lg.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(lc);
+  tex.colorSpace = THREE.SRGBColorSpace;   // para que los colores del degradado se vean como los escribimos
+  floor = new THREE.Mesh(new THREE.CircleGeometry(16, 48), new THREE.MeshBasicMaterial({ map: tex }));
+} else try {
   floor = new Reflector(new THREE.CircleGeometry(16, 64), {
     textureWidth: Math.floor(window.innerWidth * 0.6), textureHeight: Math.floor(window.innerHeight * 0.6),
     color: 0x9a9aa2, clipBias: 0.003,
@@ -130,7 +161,7 @@ wall2.position.set(0, 40.5, -5.2); showWall.add(wall2);
 });
 const gLight = new THREE.PointLight(0xff1f33, 0, 22, 1.4);
 gLight.position.set(-5.5, 2.2, 0);
-scene.add(gLight);
+if (!LITE) scene.add(gLight);   // modo ligero: sin la luz roja del garaje (las columnas de luz igual se ven)
 
 // ---------- 5. Sistema de "piezas con brillo" ----------
 // Cada pieza guarda sus materiales; cuando la escena la nombra, brilla en rojo.
@@ -807,7 +838,8 @@ showRing.visible = false;
 scene.add(showRing);
 
 // luces de la vitrina (lejos del carro, no lo afectan)
-[[0xffffff, 30, [2, 2.2, 3]], [0xdde6ff, 22, [-2.6, 1.0, -2.4]], [0x6a86ff, 9, [2.4, -1, 1.5]]].forEach(([c, i, p]) => {
+[[0xffffff, 30, [2, 2.2, 3]], [0xdde6ff, 22, [-2.6, 1.0, -2.4]], [0x6a86ff, 9, [2.4, -1, 1.5]]].forEach(([c, i, p], n) => {
+  if (LITE && n > 0) return;   // modo ligero: solo la primera (la blanca principal)
   const l = new THREE.PointLight(c, i, 14, 1.6);
   l.position.copy(SHOW_POS).add(new THREE.Vector3(...p));
   scene.add(l);
@@ -1052,6 +1084,7 @@ function makeStageCarHolo() {
     const isEng = (m) => ENG_NAMES.has(m.name || '');
     const pick = (lines, f) => Array.isArray(o.material) ? o.material.map((m) => (isEng(m) ? f[1] : f[0])) : (isEng(ms[0]) ? f[1] : f[0]);
     [[wireBody, wireEng], [fillBody, fillEng]].forEach((f, i) => {
+      if (LITE && i === 0) return;   // modo ligero: sin la malla de triángulos (wireframe), solo el relleno azul
       const w = new THREE.Mesh(o.geometry, pick(i === 0, f));
       w.userData.wire = true; w.renderOrder = 5 + i; w.frustumCulled = false;
       wires.push([o, w]);
@@ -1094,7 +1127,7 @@ const scanRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.02, 80), new THRE
 scanRing.rotation.x = -Math.PI / 2;
 scanRing.visible = false; scene.add(scanRing);
 const holoLight = new THREE.PointLight(0x3aa0ff, 0, 10, 1.5);
-scene.add(holoLight);
+if (!LITE) scene.add(holoLight);   // modo ligero: sin el reflejo azul de la pieza (el brillo azul lo dan el destello y el panel)
 const stageKey = new THREE.SpotLight(0xffffff, 0, 30, 0.7, 0.6, 1.4);   // luz de estudio sobre el carro de abajo
 stageKey.position.set(4, STAGE_FLOOR + 6, 6);
 stageKey.target.position.set(CAR_X, STAGE_FLOOR, 0);
@@ -1343,8 +1376,8 @@ const carsCanvas = $('cars');
 let cars3 = null;
 function ensureCars() {
   if (cars3 || !car) return cars3;
-  const r = new THREE.WebGLRenderer({ canvas: carsCanvas, antialias: true, alpha: true });
-  r.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  const r = new THREE.WebGLRenderer({ canvas: carsCanvas, antialias: !LITE, alpha: true });   // modo ligero: sin antialias
+  r.setPixelRatio(LITE ? 1 : Math.min(window.devicePixelRatio, 1.5));                         // modo ligero: 1 pixel real por pixel
   r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
   r.setClearColor(0x000000, 0);
   const sc = new THREE.Scene();
@@ -1439,10 +1472,55 @@ window.addEventListener('pointermove', (e) => {
 const tmpV = new THREE.Vector3();
 const markerPos = { x: -999, y: -999 };
 const clock = new THREE.Clock();
+
+// ---------- Contador de FPS (solo para medir) ----------
+// Se ve únicamente si la dirección termina en ?fps  (ej: localhost:5199/?fps)
+// FPS = cuántas imágenes por segundo dibuja la página. 60 = muy fluido, menos de 30 = se siente trabado.
+const fpsBox = new URLSearchParams(location.search).has('fps') ? document.createElement('div') : null;
+if (fpsBox) {
+  fpsBox.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:9999;padding:4px 8px;border-radius:6px;' +
+    'background:rgba(0,0,0,.75);color:#7CFF8A;font:12px/1.2 monospace;pointer-events:none;white-space:pre';
+  document.body.appendChild(fpsBox);
+}
+const fpsStat = { n: 0, t0: performance.now(), peor: 0, last: performance.now() };
+window.__fps = { avg: 0, min: 0 };   // para poder leer el valor desde las pruebas automáticas
+function contarFps() {
+  if (!fpsBox) return;
+  const ahora = performance.now();
+  fpsStat.peor = Math.max(fpsStat.peor, ahora - fpsStat.last);   // el cuadro que más tardó (los "tirones")
+  fpsStat.last = ahora;
+  fpsStat.n++;
+  const pasado = ahora - fpsStat.t0;
+  if (pasado >= 1000) {                                           // cada segundo se actualiza el número
+    const fps = Math.round((fpsStat.n * 1000) / pasado);
+    const min = Math.round(1000 / fpsStat.peor);
+    fpsBox.textContent = fps + ' FPS\nmín ' + min;
+    window.__fps = { avg: fps, min };
+    fpsStat.n = 0; fpsStat.t0 = ahora; fpsStat.peor = 0;
+  }
+}
 let lastFade = '';
 let lastFilter = '';
 
-function frame() {
+// ---------- Control del bucle: límite de 30 FPS (modo ligero) y pausa con la pestaña oculta ----------
+let rafId = 0;                 // número del próximo cuadro pedido al navegador (0 = ninguno)
+let ultimoCuadro = 0;          // momento (en ms) en que se dibujó el último cuadro
+const INTERVALO = 1000 / 30;   // en modo ligero: un cuadro cada ~33 ms = 30 por segundo
+function agendar() { rafId = requestAnimationFrame(frame); }
+// si la pestaña se oculta (otra app, otra pestaña, pantalla apagada) dejamos de dibujar: ahorra batería
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; }
+  else if (started && !rafId) { clock.getDelta(); agendar(); }   // al volver: se reinicia el reloj para que no "salte"
+});
+
+function frame(ahora) {
+  if (document.hidden) { rafId = 0; return; }   // pestaña oculta: no se dibuja ni se pide otro cuadro
+  if (LITE && ahora !== undefined) {
+    // el navegador llama ~60 veces por segundo; en modo ligero nos saltamos uno de cada dos
+    // (el -2 es una pequeña tolerancia porque los tiempos nunca son exactos)
+    if (ahora - ultimoCuadro < INTERVALO - 2) { agendar(); return; }
+    ultimoCuadro = ahora;
+  }
   const dt = Math.min(clock.getDelta(), 0.05);
 
   // la cámara persigue suavemente al punto de avance del scroll
@@ -1669,7 +1747,8 @@ function frame() {
   }
 
   if (cam.cover < 0.995) renderer.render(scene, camera);
-  requestAnimationFrame(frame);
+  contarFps();
+  agendar();
 }
 
 // ---------- 10. Tamaño de pantalla ----------

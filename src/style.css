@@ -727,3 +727,12 @@ body { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
   #hud .flow { justify-content: space-between; }
   #hud .flow .ring.big { width: 44px; }
 }
+
+/* ===== v30 · iPhone: con viewport-fit=cover la página llega hasta los bordes de la pantalla.
+   env(safe-area-inset-...) es el espacio que ocupa la "isla"/muesca y las esquinas redondeadas.
+   En celular acostado la tarjeta (izquierda) y el panel de datos (derecha) se corren para no quedar debajo. ===== */
+@media (max-height: 520px) and (orientation: landscape) {
+  .panel[data-variant='show'] { left: max(10px, env(safe-area-inset-left)); }
+  #hud { right: max(10px, env(safe-area-inset-right)); }
+  .nav { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+}
