@@ -44,8 +44,8 @@ scene.fog = new THREE.Fog(0x050506, 9, 24); // niebla negra: el fondo se "come" 
 const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 80);
 
 // ---------- Modo ligero (LITE) ----------
-// En celulares y equipos lentos la página dibuja menos cosas para que no se trabe.
-// En un computador normal LITE es false y todo queda exactamente igual que antes.
+// En celulares y tabletas táctiles la página dibuja menos cosas para que no se trabe.
+// En un computador (con ratón) LITE NUNCA se activa solo: se ve nítido y completo, como antes.
 //   ?lite  en la dirección → fuerza el modo ligero (para probarlo en el computador)
 //   ?full  en la dirección → fuerza el modo normal (aunque sea un celular)
 const params = new URLSearchParams(location.search);
@@ -53,8 +53,12 @@ const params = new URLSearchParams(location.search);
 // La escribimos aquí porque phoneLayout() todavía no existe en este punto del archivo.
 const pantallaCelular = window.innerWidth <= 700 || window.innerWidth / window.innerHeight < 1 ||
   window.matchMedia('(max-height: 520px) and (orientation: landscape)').matches;
-const equipoLento = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4; // si el navegador no lo dice, se asume que es bueno
-const LITE = !params.has('full') && (params.has('lite') || pantallaCelular || equipoLento);
+// pointer: coarse = se maneja con el dedo (celular, tableta). pointer: fine = se maneja con ratón (computador).
+const tactil = window.matchMedia('(pointer: coarse)').matches;
+const conRaton = window.matchMedia('(pointer: fine)').matches;
+// Ya NO miramos núcleos ni memoria: un computador con pocos hilos igual debe verse nítido.
+// Automático solo si NO hay ratón y es celular o pantalla táctil (una ventana angosta en el PC no cuenta).
+const LITE = !params.has('full') && (params.has('lite') || (!conRaton && (pantallaCelular || tactil)));
 if (LITE) console.log('Modo ligero activado');
 
 // antialias suaviza los bordes "en escalera", pero cuesta mucho en celular
