@@ -3,6 +3,7 @@ export const CONFIG = {
   contact: 'Escríbenos para tu diagnóstico', // ← texto del cierre
   make: 'AUDI', model: 'RS 6 AVANT GT', // ← nombre y modelo que salen arriba en la historia
   logo: '',                               // ← ruta de TU archivo de logo (ej. 'logo.svg' en public/). Vacío = no se muestra
+  gameUrl: '',                           // ← enlace del juego (ej. 'https://...'). Vacío = el botón "Jugar" dice "Próximamente…"
   note: 'Ilustración conceptual: la caja es un modelo de referencia; el ECM y el TCM están dibujados de forma esquemática.',
 };
 
@@ -182,11 +183,11 @@ export const SCENES = [
     term: 'Resaltado: el procesador', part: ['tcm:mcu'] },
   { ...B, ...SHOW, ...showCam('tcm', 4, YAW_TCM), mode: 'tcm', yaw: YAW_TCM, holo: 1, fx: 'damage',
     kicker: 'TCM · 4/5', title: 'Cómo se daña',
-    text: ['Calor y vibración', 'Aceite sucio con partículas', 'Humedad en el conector', 'Picos de voltaje'],
-    term: 'Síntomas: cambios bruscos · modo de emergencia', part: ['tcm:drv', 'tcm:cap'] },
+    text: ['**Aceite** bajo, caliente o sucio: pierde **presión**', '**Voltaje** bajo o picos de la **batería**', '**Cableado** y conector con humedad o falso contacto', 'El **solenoide** o la mecatrónica fallan'],
+    term: 'Síntomas: cambios bruscos · modo de emergencia · luz de caja', part: ['tcm:drv', 'tcm:cap'] },
   { ...B, ...SHOW, ...showCam('tcm', 5, YAW_TCM), mode: 'tcm', yaw: YAW_TCM, holo: 1, fx: 'repair',
     kicker: 'TCM · 5/5', title: 'Cómo se repara',
-    text: ['Escáner, voltaje, masas y cableado', 'Revisar el aceite y la mecánica', 'Reparar o cambiar el módulo', 'Programar y probar en ruta'],
+    text: ['Escáner: lee el **código**', 'Revisa **batería**, **fusibles**, **aceite** y **cableado**', 'Si es mecánico: **solenoide** o cuerpo de válvulas', 'Ajuste básico y prueba en ruta'],
     term: TCM_NOTE, part: [] },
 
   // ───────── CAPÍTULO ECM ─────────
@@ -208,11 +209,11 @@ export const SCENES = [
     term: 'Resaltado: el microprocesador', part: ['ecm:mcu'] },
   { ...B, ...SHOW, ...showCam('ecm', 4, YAW_ECM), mode: 'ecm', yaw: YAW_ECM, holo: 1, fx: 'damage',
     kicker: 'ECM · 4/5', title: 'Cómo se daña',
-    text: ['Calor del compartimento', 'Humedad en los conectores', 'Cortos en inyectores o bobinas', 'Picos de voltaje'],
+    text: ['**Voltaje** inestable o **batería** débil', '**Masas** y **cableado** en mal estado', '**Fusibles** o relés que fallan', 'Picos de voltaje o programación mal hecha'],
     term: 'Síntomas: no arranca · falla · luz de motor', part: ['ecm:drv', 'ecm:cap'] },
   { ...B, ...SHOW, ...showCam('ecm', 5, YAW_ECM), mode: 'ecm', yaw: YAW_ECM, holo: 1, fx: 'repair',
     kicker: 'ECM · 5/5', title: 'Cómo se repara',
-    text: ['Revisar alimentación, masas y red CAN', 'Buscar qué lo quemó', 'Reparar o cambiar el módulo', 'Programar y probar en ruta'],
+    text: ['Escáner: lee el **código**', 'Revisa **batería**, **fusibles**, **masas** y **red CAN**', 'Solo si todo está bien: reparar o cambiar el **módulo**', 'Programar al VIN y probar en ruta'],
     term: ECM_NOTE, part: [] },
 
   // ───────── FINAL: el panel se apaga y la cámara se acerca hasta quedar solo media trompa del carro ─────────
@@ -220,5 +221,5 @@ export const SCENES = [
     cam: at(3.8, 0.95, 2.7), target: at(1.7, 0.62, 0.05),
     kicker: 'Diagnóstico', title: 'Entender cada pieza es diagnosticar mejor',
     text: 'Del exterior al módulo: cada parte cuenta una historia cuando sabes dónde mirar.',
-    term: CONFIG.contact, part: [] },
+    term: 'Antes de jugar: las **palabras clave** en negrita de la página te ayudan a diagnosticar y reparar.', part: [] },
 ];

@@ -555,3 +555,52 @@ body { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 #gtop b { background: linear-gradient(180deg, #ffffff 0%, #c9ced6 38%, #6b7078 52%, #e6e9ee 70%, #8d929a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 6px rgba(0,0,0,.9)); }
 #gtop span { color: #ff2a3c; text-shadow: 0 0 6px rgba(255,30,50,.9), 0 0 18px rgba(255,20,40,.65); }
 #gtop::after { background: #ff2a3c; box-shadow: 0 0 10px rgba(255,30,50,.9); }
+
+/* v25 · Palabras clave en negrilla (se escriben como **palabra** en scenes.js) */
+.kw { font-weight: 700; color: #fff; text-shadow: 0 0 10px rgba(110,200,255,.55), 0 0 2px rgba(110,200,255,.35); }
+
+/* v25 · Paneles de códigos de falla en "Cómo se daña": código, significado y causa */
+#hud .code { display: flex; flex-direction: column; justify-content: center; }
+#hud .cd { display: grid; grid-template-rows: auto auto auto; row-gap: clamp(2px, .3vw, 4px); line-height: 1.25; }
+#hud .cd b { font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace; font-size: clamp(12px, 1.2vw, 17px); font-weight: 700; letter-spacing: .06em; color: #ff7a85; text-shadow: 0 0 8px rgba(255,90,100,.6); }
+#hud .cd span { font-size: clamp(10px, .9vw, 13px); font-weight: 600; color: #eaf4ff; }
+#hud .cd em { font-style: normal; font-size: clamp(9px, .78vw, 11.5px); color: #9fc4e6; }
+
+/* ===== v26 · CELULAR (vertical) — parte 1: encabezado pequeño y orden de arriba hacia abajo =====
+   Orden: encabezado → zona 3D (carro y pieza) → tarjeta de texto → panel de datos.
+   La zona 3D la calcula main.js (phoneZone): la cámara dibuja la escena solo en la franja libre de arriba.
+   La variable --hud-h (alto del panel de datos) también la escribe main.js. */
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+  /* encabezado: marca del taller a la izquierda, AUDI al centro y contador a la derecha, todo en una franja */
+  .nav { padding: 12px 14px; font-size: 11px; letter-spacing: .14em; }
+  #gtop { top: 8px; }
+  #gtop b { font-size: 15px; letter-spacing: .32em; padding-left: .32em; }
+  #gtop span { margin-top: 3px; font-size: 11px; letter-spacing: .2em; padding-left: .2em; }
+  #gtop::after { display: none; }
+
+  /* panel de datos: pegado abajo, a lo ancho */
+  #hud { top: auto; bottom: max(8px, env(safe-area-inset-bottom)); left: 10px; right: 10px; width: auto; height: auto; max-height: none; overflow: visible; }
+
+  /* tarjeta de texto del estudio: justo encima del panel de datos (ya no tapa el carro) */
+  .panel[data-variant='show'] {
+    left: 10px; right: 10px; width: auto; top: auto; bottom: calc(var(--hud-h, 0px) + 18px);
+    max-height: none; overflow: visible; padding: 12px 14px 10px;
+    background: linear-gradient(135deg, rgba(12,64,130,.42), rgba(3,22,56,.72)); border: 1px solid rgba(110,210,255,.6);
+    box-shadow: 0 0 14px rgba(60,180,255,.25); transform: translateY(16px);
+  }
+  .panel[data-variant='show'].on { transform: none; }
+  .panel[data-variant='show'].out { transform: translateY(-16px); }
+  .panel[data-variant='show'].pre { transform: translateY(16px); }
+}
+
+/* v26 · celular y ventanas angostas: títulos de la parte inicial con tope (antes crecían con el ancho y se veían enormes) */
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
+  .panel[data-variant='hero'] h2 { font-size: clamp(26px, 7.4vw, 34px); }
+  .panel[data-variant='hero'] p { font-size: 14px; }
+  .panel[data-variant='story'] .kicker { font-size: clamp(30px, 9vw, 40px); }
+  .panel[data-variant='story'] h2 { font-size: clamp(18px, 4.8vw, 22px); }
+  .panel[data-variant='story'] p { font-size: 13.5px; }
+  .panel[data-variant='end'] h2 { font-size: clamp(22px, 6vw, 28px); }
+  .panel[data-variant=''] h2, .panel:not([data-variant]) h2 { font-size: clamp(17px, 4.6vw, 20px); }
+  #c-title { font-size: clamp(84px, 24vw, 150px); }
+}

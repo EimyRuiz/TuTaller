@@ -821,14 +821,28 @@ const HOLO_DATA = {
     flow: { inp: [['Velocidad', '85 km/h', 0.55], ['Giro del motor', '2 400 rpm', 0.4], ['Temp. del aceite', '90 °C', 0.5]], mid: 'TCM', out: ['Solenoides', 'Presión de aceite', 'Marcha 4 → 5'] },
     note: 'Aceite normal: 80–104 °C · el daño empieza cerca de 116 °C',
     parts: [['MCU', 'procesador', 0.8], ['Memoria', 'mapas de cambio', 0.55], ['Drivers', 'dan corriente a solenoides', 0.9], ['Conector', 'sensores y red CAN', 0.65]],
-    bad: [['Temp. del aceite', '125 °C', 0.97], ['Voltaje', '9.4 V', 0.3], ['Código', 'P0218', 1]], fix: [['Voltaje', '12.6 V'], ['Masas y cableado', 'OK'], ['Red CAN', 'OK'], ['Aceite', 'nuevo']],
+    // códigos de falla que salen en "Cómo se daña": [código, qué significa, causa común]
+    codes: [
+      ['P17F900', 'Bloqueo de estacionamiento: falla mecánica', 'Presión de aceite baja o solenoide N486'],
+      ['P0218', 'Aceite de la caja demasiado caliente', 'Aceite degradado o enfriador tapado'],
+      ['U0101', 'Se perdió la comunicación con el TCM', 'Voltaje bajo, cableado o red CAN'],
+    ],
+    // lista de revisión que sale en "Cómo se repara": [qué se revisa, resultado]
+    fix: [['Batería (voltaje)', '12.6 V'], ['Fusibles', 'OK'], ['Aceite (nivel y estado)', 'OK'], ['Cableado y conector', 'OK']],
   },
   ecm: {
     name: 'ECM', full: 'Engine Control Module', tag: 'ECM · motor',
     flow: { inp: [['Giro del motor', '850 rpm', 0.2], ['Presión del múltiple', '35 kPa', 0.3], ['Lambda', '1.00', 0.5]], mid: 'ECM', out: ['Inyectores', 'Bobinas (chispa)', 'Turbo'] },
     note: 'En ralentí: vacío ≈ 5 psi (35 kPa) · lambda 1.00 = mezcla ideal',
     parts: [['MCU', 'procesador', 0.8], ['Memoria', 'mapas del motor', 0.55], ['Drivers', 'inyectores y bobinas', 0.9], ['Conectores', 'sensores y red CAN', 0.65]],
-    bad: [['Lambda', '0.78', 0.78], ['Voltaje', '9.4 V', 0.3], ['Código', 'P0300', 1]], fix: [['Voltaje', '12.6 V'], ['Masas y cableado', 'OK'], ['Red CAN', 'OK'], ['Inyectores', 'OK']],
+    // códigos de falla que salen en "Cómo se daña": [código, qué significa, causa común]
+    codes: [
+      ['P0606', 'Falla del procesador del módulo', 'Voltaje inestable, masas malas o daño interno'],
+      ['P0601', 'Error de memoria (suma de verificación)', 'Picos de voltaje o programación mal hecha'],
+      ['U0100', 'Se perdió la comunicación con el ECM', 'Batería débil, fusible o red CAN'],
+    ],
+    // lista de revisión que sale en "Cómo se repara": [qué se revisa, resultado]
+    fix: [['Batería (voltaje)', '12.6 V'], ['Fusibles', 'OK'], ['Masas y cableado', 'OK'], ['Red CAN', 'OK']],
   },
 };
 const HUD_TITLES = { intro: 'Qué es', parts: 'Qué lleva', signal: 'Cómo funciona', damage: 'Cómo se daña', repair: 'Cómo se repara' };
@@ -853,7 +867,10 @@ function hudHTML(chap, kind) {
   const D = HOLO_DATA[chap];
   let i = 0;
   const P = (cls, c, r, html) => pn(cls, 'grid-column:' + c + ';grid-row:' + r + ';--i:' + (i++), html);
-  let out = P('t', '1 / 3', '1 / 2', '<h4>' + D.name + ' · ' + HUD_TITLES[kind] + '</h4><p>' + D.full + '</p>');
+  // en "Cómo se daña" la fila 1 es el aviso de códigos (lleva el título como subtítulo), así quedan 3 filas dobles para los códigos
+  let out = kind === 'damage'
+    ? P('t warn', '1 / 3', '1 / 2', '<h4>⚠ CÓDIGOS DE FALLA</h4><p>' + D.name + ' · ' + HUD_TITLES[kind] + '</p>')
+    : P('t', '1 / 3', '1 / 2', '<h4>' + D.name + ' · ' + HUD_TITLES[kind] + '</h4><p>' + D.full + '</p>');
   if (kind === 'intro') {
     out += P('', '1 / 3', '2 / 3', '<small>ACTIVIDAD</small>' + hEq(16));
     out += P('', '1 / 3', '3 / 7', '<div class="flow"><div class="nd"><b>Sensores</b><em>entradas</em></div><span class="ln"></span>' + hRing(0.82, D.name, 'decide', true) + '<span class="ln"></span><div class="nd"><b>Actuadores</b><em>salidas</em></div></div>');
@@ -868,16 +885,20 @@ function hudHTML(chap, kind) {
     out += P('core', '1 / 2', '5 / 8', hRing(0.9, D.flow.mid, 'calcula', true));
     out += P('', '2 / 3', '5 / 8', '<small>SALIDAS</small>' + D.flow.out.map((n) => '<div class="out"><i></i>' + n + '</div>').join(''));
   } else if (kind === 'damage') {
-    out += P('warn', '1 / 3', '2 / 3', '<h4>⚠ FUERA DE RANGO</h4>');
-    out += P('', '1 / 2', '3 / 6', hRing(0.97, D.bad[0][1], D.bad[0][0], true));
-    out += P('', '2 / 3', '3 / 6', D.bad.map(([n, v, k]) => '<div class="row"><span>' + n + '</span><b>' + v + '</b><s class="bar"><u style="width:' + Math.round(k * 100) + '%"></u></s></div>').join(''));
-    out += P('', '1 / 3', '6 / 8', hWave(2));
+    // un panel por cada código de falla (filas 2-4, 4-6 y 6-8 de la rejilla)
+    const filas = ['2 / 4', '4 / 6', '6 / 8'];
+    D.codes.forEach(([cod, sig, causa], j) => {
+      out += P('code', '1 / 3', filas[j], '<div class="cd"><b>' + cod + '</b><span>' + sig + '</span><em>Causa: ' + causa + '</em></div>');
+    });
   } else {
-    out += P('', '1 / 3', '2 / 3', '<small>PRUEBA EN RUTA</small>' + hEq(16));
+    out += P('', '1 / 3', '2 / 3', '<small>REVISIÓN</small>' + hEq(16));
     out += P('', '1 / 3', '3 / 6', D.fix.map(([n, v], j) => '<div class="chk" style="--j:' + j + '"><b>✔</b><span>' + n + '</span><em>' + v + '</em></div>').join(''));
     out += P('', '1 / 3', '6 / 8', hRing(1, '100%', 'reparado', true));
   }
-  $('p-note').textContent = kind === 'intro' || kind === 'signal' ? D.note : 'Valores típicos de referencia';
+  // nota pequeña al final de la tarjeta de texto
+  $('p-note').textContent = kind === 'intro' || kind === 'signal' ? D.note
+    : kind === 'damage' ? 'Códigos de referencia: pueden variar según el modelo'
+    : 'Valores típicos de referencia';
   return out;
 }
 // columna izquierda (decoración de la pantalla, sin datos): señal y actividad
@@ -910,9 +931,65 @@ function layoutHolo() {
   camera.updateMatrixWorld();
   const phone = phoneLayout();
   const squarish = !phone && window.innerWidth / window.innerHeight < 1.45;   // ventana mediana: los datos ocupan la derecha, la pieza pasa a la esquina de arriba a la izquierda
-  const b = phone ? [0.8, 0.44] : squarish ? [0.2, 0.26] : [0.5, 0.25];   // la pieza flota arriba, en el centro, como la figura de la referencia
   const D = camera.position.distanceTo(_tg.set(cam.tx, cam.ty, cam.tz));
+  if (phone && zone.on) {
+    // celular: la pieza flota arriba a la derecha, DENTRO de la zona 3D (la franja libre entre el encabezado y la tarjeta)
+    const H = window.innerHeight;
+    anchorPoint(0.68, (zone.top + 0.26 * (zone.bottom - zone.top)) / H, D, boardPos);
+    return;
+  }
+  const b = phone ? [0.8, 0.44] : squarish ? [0.2, 0.26] : [0.5, 0.25];   // la pieza flota arriba, en el centro, como la figura de la referencia
   anchorPoint(b[0], b[1], D, boardPos);
+}
+
+// ---------- Celular: zona 3D ----------
+// En celular los paneles se apilan abajo (panel de datos al fondo y la tarjeta de texto encima).
+// El canvas sigue ocupando toda la pantalla, pero la cámara "encuadra" la escena solo en la franja libre de arriba
+// (entre el encabezado y la tarjeta). Así el carro y la pieza se ven completos y no quedan detrás de los paneles.
+// No cambia ninguna cámara de scenes.js: solo cambia EN QUÉ PARTE de la pantalla se dibuja la imagen.
+const zone = { top: 0, bottom: 0, on: false };
+const boxH = { panel: 0, hud: 0, head: 0 };       // alturas medidas (se actualizan solo cuando cambian)
+const medir = () => {
+  boxH.panel = panel.offsetHeight;
+  boxH.hud = hudEl.offsetHeight;
+  const g = $('gtop');
+  boxH.head = Math.max(document.querySelector('.nav').offsetHeight, g.offsetTop + g.offsetHeight);
+};
+new ResizeObserver(medir).observe(panel);
+new ResizeObserver(medir).observe(hudEl);
+let hudHvar = -1;                                 // último valor escrito en la variable CSS --hud-h
+function phoneZone(dt, tour, hk) {
+  const W = window.innerWidth, H = window.innerHeight;
+  const variant = panel.dataset.variant;
+  // solo en celular y en las tarjetas del estudio TCM/ECM (la escena final conserva su encuadre de pantalla completa)
+  const activo = phoneLayout() && !tour && variant !== 'end';
+  // la tarjeta de texto se sienta encima del panel de datos: el CSS usa la variable --hud-h
+  const hudVis = activo && hk > 0.01 ? boxH.hud : 0;
+  if (hudVis !== hudHvar) { hudHvar = hudVis; document.documentElement.style.setProperty('--hud-h', hudVis + 'px'); }
+  if (!phoneLayout() || (!activo && !zone.on)) {
+    // computador, o celular fuera del estudio: cámara normal, de pantalla completa
+    if (zone.on) { zone.on = false; camera.clearViewOffset(); resize(); }
+    return;
+  }
+  // franja libre: desde el encabezado hasta el borde de arriba de la tarjeta de texto (o toda la pantalla si ya no aplica)
+  const story = variant === 'story';
+  const bajoPanel = hudVis ? hudVis + 18 : 0;     // 8 px de margen abajo + 10 px entre panel de datos y tarjeta
+  const topT = activo ? boxH.head + 4 : 0;
+  const botT = activo ? Math.max(topT + 120, H - bajoPanel - boxH.panel + (story ? 40 : 0) - 6) : H;
+  if (!zone.on) { zone.on = true; zone.top = topT; zone.bottom = botT; }
+  const k = 1 - Math.exp(-dt * 6);                // movimiento suave cuando cambia el tamaño de la tarjeta
+  zone.top += (topT - zone.top) * k;
+  zone.bottom += (botT - zone.bottom) * k;
+  // al salir del estudio, cuando la franja ya volvió a ser toda la pantalla, se quita el encuadre especial
+  if (!activo && zone.top < 0.5 && H - zone.bottom < 0.5) { zone.on = false; camera.clearViewOffset(); resize(); return; }
+  const zh = zone.bottom - zone.top;
+  camera.aspect = W / zh;
+  // ángulo de visión: más abierto si la franja es alta y angosta, normal si es ancha (sin saltos)
+  const t = Math.min(1, Math.max(0, (camera.aspect - 0.7) / 0.3));
+  camera.fov = 58 - 20 * t;
+  // la imagen "completa" mide W × zh y se dibuja empezando en zone.top (lo de afuera también se ve: el fondo sigue)
+  camera.setViewOffset(W, zh, 0, -zone.top, W, H);
+  camera.updateProjectionMatrix();
 }
 
 // Carro del estudio en versión holograma: la parte de adelante (motor y caja) se vuelve malla azul y el resto sigue sólido.
@@ -1152,6 +1229,9 @@ function renderStats(st, idx) {
   el.classList.add('on', 'go');
 }
 
+// Convierte **palabra** en <b class="kw">palabra</b> (negrilla de las palabras clave escritas en scenes.js)
+const kw = (t) => String(t).replace(/\*\*(.+?)\*\*/g, '<b class="kw">$1</b>');
+
 function showScene(i) {
   const s = SCENES[i];
   if (s.via || i === activeIndex) return; // los puntos de paso no cambian el texto
@@ -1167,12 +1247,12 @@ function showScene(i) {
     $('p-kicker').textContent = s.kicker || '';
     $('p-title').textContent = s.title;
     const list = Array.isArray(s.text);
-    $('p-text').textContent = list ? '' : (s.text || '');
+    $('p-text').innerHTML = list ? '' : kw(s.text || ''); // kw() pone en negrilla las **palabras clave**
     $('p-text').style.display = list ? 'none' : '';
     const ul = $('p-list');
     ul.innerHTML = '';
-    if (list) s.text.forEach((t) => { const li = document.createElement('li'); li.textContent = t; li.style.setProperty('--i', ul.children.length); ul.appendChild(li); });
-    $('p-term').textContent = s.term || '';
+    if (list) s.text.forEach((t) => { const li = document.createElement('li'); li.innerHTML = kw(t); li.style.setProperty('--i', ul.children.length); ul.appendChild(li); });
+    $('p-term').innerHTML = kw(s.term || '');
     // la nueva tarjeta sube desde abajo
     panel.classList.remove('out');
     if (show) { panel.classList.add('pre'); void panel.offsetWidth; panel.classList.remove('pre'); }
@@ -1304,7 +1384,12 @@ function drawCars(pv, ph) {
   cars3.r.render(cars3.sc, cars3.cam2);
 }
 // botón "Jugar" (por ahora solo avisa; luego lo conectamos con el juego)
-$('play').addEventListener('click', () => { $('play').textContent = 'Próximamente…'; setTimeout(() => { $('play').textContent = 'Jugar'; }, 1800); });
+// botón "Jugar": si hay enlace del juego en CONFIG.gameUrl lo abre en otra pestaña; si no, avisa "Próximamente…"
+$('play').addEventListener('click', () => {
+  if (CONFIG.gameUrl) { window.open(CONFIG.gameUrl, '_blank', 'noopener'); return; }
+  $('play').textContent = 'Próximamente…';
+  setTimeout(() => { $('play').textContent = 'Jugar'; }, 1800);
+});
 
 // ---------- 9. Ciclo de dibujo (60 veces por segundo) ----------
 const pointer = { x: 0, y: 0, sx: 0, sy: 0 };
@@ -1340,6 +1425,8 @@ function frame() {
   // la cámara persigue suavemente al punto de avance del scroll
   sCur += (sTarget - sCur) * (1 - Math.exp(-dt * 5));
   evaluate(Math.min(Math.max(sCur, 0), N - 1));
+  // celular: encuadrar la escena en la franja libre de arriba (antes del ajuste de distancia, que usa camera.aspect)
+  phoneZone(dt, cam.mode === 'tour', Math.min(1, Math.max(0, cam.holo)));
 
   // cámara + mini-parallax con el mouse
   pointer.sx += (pointer.x - pointer.sx) * 0.05;
@@ -1439,7 +1526,10 @@ function frame() {
       _tp.copy(STAG_LOCAL[ch]); stageCar.localToWorld(_tp); _tp.project(camera);
       const el = stageTags[ch];
       el.style.transform = 'translate(' + ((_tp.x * 0.5 + 0.5) * window.innerWidth).toFixed(1) + 'px,' + ((-_tp.y * 0.5 + 0.5) * window.innerHeight).toFixed(1) + 'px)';
-      el.style.opacity = (_tp.z < 1 ? Math.min(1, Math.max(0, (hk - 0.45) * 3)) * (cam.mode === ch ? 1 : 0.45) : 0).toFixed(2);
+      // en celular la etiqueta se esconde si su texto (que cuelga ~65 px bajo el punto) caería sobre la tarjeta de texto
+      const sy = (-_tp.y * 0.5 + 0.5) * window.innerHeight;
+      const tapa = zone.on && (sy + 65 > zone.bottom || sy < zone.top);
+      el.style.opacity = (_tp.z < 1 && !tapa ? Math.min(1, Math.max(0, (hk - 0.45) * 3)) * (cam.mode === ch ? 1 : 0.45) : 0).toFixed(2);
       el.classList.toggle('on', cam.mode === ch);
     });
   } else { stageTags.ecm.style.opacity = '0'; stageTags.tcm.style.opacity = '0'; }
