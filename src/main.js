@@ -1531,6 +1531,10 @@ function frame() {
       const tapa = zone.on && (sy + 65 > zone.bottom || sy < zone.top);
       el.style.opacity = (_tp.z < 1 && !tapa ? Math.min(1, Math.max(0, (hk - 0.45) * 3)) * (cam.mode === ch ? 1 : 0.45) : 0).toFixed(2);
       el.classList.toggle('on', cam.mode === ch);
+      // en celular, si el texto de la etiqueta no cabe a la derecha del punto, se voltea hacia la izquierda
+      const sx = (_tp.x * 0.5 + 0.5) * window.innerWidth;
+      if (!el._w) el._w = el.lastChild.offsetWidth;          // ancho del texto (se mide una sola vez)
+      el.classList.toggle('flip', zone.on && sx + el._w + 20 > window.innerWidth);
     });
   } else { stageTags.ecm.style.opacity = '0'; stageTags.tcm.style.opacity = '0'; }
   const pulse = Math.sin(Math.PI * hk);
