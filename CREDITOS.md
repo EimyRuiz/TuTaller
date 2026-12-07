@@ -8,7 +8,12 @@
 - [Three.js](https://threejs.org) — licencia MIT
 - [GSAP](https://gsap.com) — licencia estándar de GSAP
 - [Vite](https://vitejs.dev) — licencia MIT
+- [qrcode](https://github.com/soldair/node-qrcode) — licencia MIT (dibuja el código QR de la app en el navegador, sin servicios externos)
 - Tipografías: Cormorant Garamond e Inter (Google Fonts, licencia SIL OFL)
+
+## Apps y enlaces del proyecto
+- **TuTaller (app Android)** — hecha con Flutter. Se descarga desde la escena final de la página (QR o botón): https://github.com/EimyRuiz/TuTaller-App
+- **Juego web TuTaller** — se abre con el botón "Jugar" de la escena final: https://eimyruiz.github.io/TuTaller-Juego/
 
 ## Marcas
 Audi y los nombres de modelo pertenecen a sus dueños. Esta página es una ilustración educativa; no está afiliada a Audi.

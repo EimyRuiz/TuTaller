@@ -4,6 +4,7 @@ export const CONFIG = {
   make: 'AUDI', model: 'RS 6 AVANT GT', // ← nombre y modelo que salen arriba en la historia
   logo: '',                               // ← ruta de TU archivo de logo (ej. 'logo.svg' en public/). Vacío = no se muestra
   gameUrl: 'https://eimyruiz.github.io/TuTaller-Juego/', // ← enlace del juego. Vacío = el botón "Jugar" dice "Próximamente…"  // REVISAR: funciona cuando GitHub Pages esté activado en el repositorio TuTaller-Juego
+  apkUrl: 'https://github.com/EimyRuiz/TuTaller-App/releases/latest/download/TuTaller.apk', // ← enlace de la app Android (QR y botón de la escena final)  // REVISAR: funciona cuando exista un "release" en TuTaller-App con el archivo TuTaller.apk
   note: 'Ilustración conceptual: la caja es un modelo de referencia; el ECM y el TCM están dibujados de forma esquemática.',
 };
 

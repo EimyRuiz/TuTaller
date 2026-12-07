@@ -31,6 +31,25 @@
 <div id="cover"><div class="c-inner"><h1 id="c-title"></h1><p id="c-sub"></p></div></div>
 <canvas id="cars"></canvas>
 <button id="play" class="play" type="button">Jugar</button>
+<!-- bloque para descargar la app Android (escena final). Lo controla src/app-descarga.js -->
+<section id="app-dl" class="app-dl" aria-label="Descargar la app Android">
+  <div class="app-qr" id="app-qr" role="img" aria-label="Código QR para descargar la app Android"></div>
+  <div class="app-txt">
+    <p class="app-kicker">App Android</p>
+    <h3 class="app-titulo">Llévala en tu celular</h3>
+    <a id="app-btn" class="app-btn" href="#" rel="noopener">Descargar la app (APK)</a>
+    <p class="app-ios">La app es solo para Android. En iPhone usa la página y el juego web.</p>
+    <details id="app-pasos" class="app-pasos">
+      <summary>Cómo instalarla · 3 pasos</summary>
+      <ol>
+        <li id="app-paso1">Escanea el QR o toca el botón.</li>
+        <li>Abre el archivo descargado. Si Android lo pide, permite «instalar apps desconocidas».</li>
+        <li>Si sale el aviso de Play Protect, elige «Instalar de todos modos».</li>
+      </ol>
+    </details>
+    <p class="app-nota">App de uso educativo · APK sin firma de tienda</p>
+  </div>
+</section>
 <div id="marker"><i></i><s></s><div class="tag"><b id="m-label"></b><em id="m-sub"></em></div></div>
 <div class="hint" id="hint">Arrastra el carro · Desliza para viajar</div>
 <div class="progress"><i id="bar"></i></div>

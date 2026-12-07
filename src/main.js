@@ -19,6 +19,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import './style.css';
 import { CONFIG, SCENES } from './scenes.js';
+import { mostrarApp } from './app-descarga.js'; // bloque "Llévala en tu celular" (escena final)
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -1322,6 +1323,7 @@ function showScene(i) {
   if (s.variant === 'title') setCoverText(s.coverTitle || '');
   $('play').classList.toggle('on', !!s.play);
   $('play').classList.toggle('end', s.variant === 'end');
+  mostrarApp(s.variant === 'end'); // el bloque de la app Android sale junto al botón Jugar
   $('cur').textContent = String(SHOWN.indexOf(i) + 1).padStart(2, '0');
   $('hint').classList.toggle('gone', i > 1);
   activeParts = [].concat(s.part || []);
