@@ -759,92 +759,100 @@ body { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 @keyframes pnOpenIOS { 0% { transform: scale(1, .03); opacity: 0; } 55% { transform: scale(1, 1.04); opacity: 1; } 100% { transform: none; opacity: 1; } }
 
 /* ============================================================
-   BLOQUE "LLÉVALA EN TU CELULAR" (app Android, escena final)
-   - Computador: tarjeta abajo a la izquierda con el QR. El texto de la escena va a la derecha y el botón Jugar abajo a la derecha.
-   - Celular vertical: tarjeta arriba, debajo de la barra. El texto y el botón Jugar quedan abajo, como estaban.
-   - Celular acostado: tarjeta abajo a la izquierda, más angosta.
-   data-modo (lo pone app-descarga.js): qr = computador · android = botón · ios = solo aviso
-   Sin backdrop-filter: el fondo es un color oscuro semitransparente (más liviano).
+   BOTÓN "APP ANDROID" + VENTANA EMERGENTE (escena final)
+   - El botón va al lado de Jugar, más discreto. NO tapa el carro ni el texto.
+     Para ponerse al lado, usa el tamaño de Jugar que mide app-descarga.js (--play-w y --play-h).
+   - La ventana (modal) sale centrada sobre un fondo oscuro. Sin backdrop-filter.
+   data-modo (lo pone app-descarga.js): qr = computador · ios = iPhone/iPad (Android descarga directo, sin ventana)
    ============================================================ */
-.app-dl {
-  position: fixed; z-index: 5;
-  left: max(clamp(18px, 4vw, 56px), env(safe-area-inset-left));
-  bottom: 13vh; /* a la misma altura que el botón Jugar */
-  width: min(500px, calc(100vw - 600px)); min-width: 380px;
-  display: flex; gap: 18px; align-items: center;
-  padding: 16px 18px;
-  background: linear-gradient(135deg, rgba(10,30,60,.86), rgba(6,8,14,.9));
-  border: 1px solid rgba(110,210,255,.55); border-left: 3px solid var(--accent);
-  box-shadow: 0 0 18px rgba(60,180,255,.22), 0 10px 40px rgba(0,0,0,.6);
-  color: var(--ink);
-  /* escondido hasta llegar a la escena final */
+.app-abrir {
+  position: fixed; z-index: 6;
+  /* computador: a la izquierda de Jugar, en la misma línea */
+  right: calc(clamp(18px, 5vw, 72px) + var(--play-w, 170px) + 12px); bottom: 13vh;
+  height: var(--play-h, 50px); padding: 0 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 500 11px/1.2 var(--sans); letter-spacing: .2em; text-transform: uppercase; text-decoration: none; text-align: center;
+  color: #e6f6ff; background: rgba(6,14,28,.72);
+  border: 1.5px solid rgba(110,210,255,.75); border-left: 3px solid var(--accent);
+  box-shadow: 0 0 12px rgba(60,180,255,.22);
+  -webkit-tap-highlight-color: transparent; cursor: pointer;
+  /* escondido hasta la escena final (el estado final lo da la clase .on, no una animación) */
   opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px);
-  transition: opacity .6s ease, transform .6s ease, visibility .6s;
+  transition: opacity .6s ease, transform .6s ease, visibility .6s, background .2s, color .2s;
 }
-.app-dl.on { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+.app-abrir.on { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+.app-abrir svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.app-abrir:active { background: rgba(212,32,44,.9); color: #fff; }
+@media (hover: hover) { .app-abrir:hover { background: rgba(212,32,44,.9); color: #fff; } }
 
-/* el QR: fondo blanco y tamaño fijo para que la cámara lo lea fácil */
-.app-qr { flex: none; width: 176px; height: 176px; background: #fff; display: none; }
-.app-qr svg { display: block; width: 100%; height: 100%; }
-.app-txt { flex: 1; min-width: 0; }
-.app-kicker { font-size: 10px; letter-spacing: .28em; text-transform: uppercase; color: #7fd4ff; margin-bottom: 4px; }
-.app-titulo { font-family: var(--serif); font-weight: 500; font-size: clamp(22px, 2vw, 28px); line-height: 1.1; margin-bottom: 8px; }
+/* celular vertical o pantalla angosta: Jugar queda centrado abajo → el botón va a su derecha */
+@media (max-width: 700px), (max-aspect-ratio: 29/20) {
+  .app-abrir {
+    right: auto; left: calc(50% + var(--play-w, 120px) / 2 + 8px);
+    bottom: max(26px, env(safe-area-inset-bottom));
+    /* no se sale por la derecha: si no cabe, el texto baja a 2 líneas */
+    max-width: calc(50% - var(--play-w, 120px) / 2 - 8px - max(10px, env(safe-area-inset-right)));
+    padding: 0 10px; gap: 6px; font-size: 10px; letter-spacing: .1em;
+  }
+  .app-abrir svg { width: 16px; height: 16px; }
+}
+/* celular acostado: Jugar baja a 14 px del borde → el botón también */
+@media (max-height: 520px) and (orientation: landscape) {
+  .app-abrir { bottom: 14px; }
+}
 
-/* botón de descarga (solo Android): grande para el dedo */
-.app-btn {
-  display: none; align-items: center; justify-content: center; min-height: 48px; padding: 12px 18px; margin: 4px 0 8px;
-  font: 500 13px var(--sans); letter-spacing: .12em; text-transform: uppercase; text-align: center; text-decoration: none;
-  color: #fff; background: rgba(212,32,44,.92); border: 1.5px solid #fff;
+/* ---- ventana emergente ---- */
+.app-modal {
+  position: fixed; inset: 0; z-index: 30;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgba(3,4,8,.8);   /* fondo oscuro semitransparente, sin desenfoque */
+  touch-action: none;           /* deslizar sobre el fondo no mueve la página */
+}
+.app-modal[hidden] { display: none; }
+.app-ventana {
+  position: relative; width: 100%; max-width: 400px; max-height: 100%;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; /* si no cabe (celular acostado), se desplaza por dentro */
+  padding: 24px 22px 18px; text-align: center; color: var(--ink);
+  background: linear-gradient(160deg, #0c1d36, #07090f 70%);
+  border: 1px solid rgba(110,210,255,.55); border-top: 3px solid var(--accent);
+  box-shadow: 0 0 24px rgba(60,180,255,.25), 0 20px 60px rgba(0,0,0,.7);
+  opacity: 1;                   /* siempre visible: la animación de entrada solo es un adorno */
+  animation: app-entra .25s ease-out;
+}
+@keyframes app-entra { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.app-x {
+  position: absolute; top: 4px; right: 4px; width: 44px; height: 44px;
+  font: 300 28px/1 var(--sans); color: var(--ink); background: none; border: 0; cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.app-btn:active { background: #fff; color: #000; }
-@media (hover: hover) { .app-btn:hover { background: #fff; color: #000; } }
-
-.app-ios { display: none; font-size: 13px; line-height: 1.5; color: #e8e4dc; margin: 2px 0 6px; }
-
-/* instrucciones en 3 pasos */
-.app-pasos summary {
-  cursor: pointer; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #ff6674;
-  padding: 6px 0; list-style-position: inside; -webkit-tap-highlight-color: transparent;
+.app-titulo { font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 6vw, 30px); line-height: 1.15; margin: 0 36px 14px; }
+/* QR: fondo blanco y tamaño fijo para que la cámara lo lea fácil */
+.app-qr { display: none; width: 176px; height: 176px; margin: 0 auto 16px; background: #fff; }
+.app-qr svg { display: block; width: 100%; height: 100%; }
+.app-qr-falla { display: flex; align-items: center; justify-content: center; height: 100%; color: #000; font-size: 13px; }
+.app-ios { display: none; font-size: 15px; line-height: 1.55; color: #e8e4dc; margin: 0 0 14px; }
+.app-pasos { margin: 0 0 0 20px; text-align: left; font-size: 13px; line-height: 1.5; color: #e8e4dc; }
+.app-pasos li { margin: 5px 0; }
+.app-nota { margin-top: 12px; font-size: 11px; letter-spacing: .05em; color: var(--muted); }
+.app-cerrar {
+  width: 100%; min-height: 44px; margin-top: 16px;
+  font: 500 12px var(--sans); letter-spacing: .22em; text-transform: uppercase;
+  color: #fff; background: transparent; border: 1.5px solid rgba(110,210,255,.75); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.app-pasos ol { margin: 4px 0 0 18px; font-size: 12px; line-height: 1.45; color: #e8e4dc; }
-.app-pasos li { margin: 3px 0; }
-.app-nota { margin-top: 8px; font-size: 10px; letter-spacing: .06em; color: var(--muted); }
+.app-cerrar:active { background: #fff; color: #000; }
+@media (hover: hover) { .app-cerrar:hover, .app-x:hover { color: #ff6674; } .app-cerrar:hover { color: #fff; background: rgba(212,32,44,.9); } }
 
 /* qué se ve en cada equipo */
-.app-dl[data-modo='qr'] .app-qr { display: block; }
-.app-dl[data-modo='android'] .app-btn { display: flex; }
-.app-dl[data-modo='ios'] .app-ios { display: block; }
-.app-dl[data-modo='ios'] .app-pasos { display: none; } /* en iPhone no hay nada que instalar */
+.app-modal[data-modo='qr'] .app-qr { display: block; }
+.app-modal[data-modo='ios'] .app-ios { display: block; }
+.app-modal[data-modo='ios'] .app-pasos { display: none; } /* en iPhone no hay nada que instalar */
 
-/* pantallas angostas o celular vertical (la misma regla que usa la escena final) */
-@media (max-width: 700px), (max-aspect-ratio: 29/20) {
-  .app-dl {
-    left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); width: auto; min-width: 0;
-    max-width: 560px; /* en un monitor casi cuadrado no se estira por todo el ancho */
-    top: calc(env(safe-area-inset-top) + 56px); bottom: auto; /* debajo de la barra de arriba */
-    padding: 12px 14px; gap: 14px;
-    max-height: calc(100vh - 380px); max-height: calc(100dvh - 380px); overflow-y: auto; /* no llega hasta el texto ni el botón Jugar */
-    transform: translateY(-12px);
-  }
-  .app-dl.on { transform: none; }
-  .app-qr { width: 160px; height: 160px; }
-  .app-titulo { font-size: clamp(20px, 6vw, 24px); margin-bottom: 6px; }
-  .app-btn { width: 100%; }
-}
-/* celular vertical muy pequeño: el QR (si sale) va arriba del texto */
-@media (max-width: 420px) {
-  .app-dl[data-modo='qr'] { flex-direction: column; align-items: flex-start; }
-}
-/* celular acostado: poca altura → tarjeta abajo a la izquierda, sin tapar el texto de la derecha */
+/* celular acostado: QR un poco más pequeño para que quepa más */
 @media (max-height: 520px) and (orientation: landscape) {
-  .app-dl {
-    top: auto; right: auto; left: max(18px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
-    width: min(340px, 44vw); min-width: 0; padding: 10px 12px; gap: 12px;
-    max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); overflow-y: auto;
-  }
-  .app-qr { width: 160px; height: 160px; }
-  .app-titulo { font-size: 20px; margin-bottom: 4px; }
-  .app-btn { min-height: 44px; padding: 10px 12px; }
+  .app-ventana { padding: 16px 18px 12px; }
+  .app-titulo { margin-bottom: 10px; font-size: 22px; }
+  .app-qr { width: 160px; height: 160px; margin-bottom: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .app-dl, .app-dl.on { transform: none; transition: opacity .3s, visibility .3s; } }
+@media (prefers-reduced-motion: reduce) { .app-abrir, .app-abrir.on { transform: none; } }

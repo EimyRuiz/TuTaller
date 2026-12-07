@@ -31,25 +31,26 @@
 <div id="cover"><div class="c-inner"><h1 id="c-title"></h1><p id="c-sub"></p></div></div>
 <canvas id="cars"></canvas>
 <button id="play" class="play" type="button">Jugar</button>
-<!-- bloque para descargar la app Android (escena final). Lo controla src/app-descarga.js -->
-<section id="app-dl" class="app-dl" aria-label="Descargar la app Android">
-  <div class="app-qr" id="app-qr" role="img" aria-label="Código QR para descargar la app Android"></div>
-  <div class="app-txt">
-    <p class="app-kicker">App Android</p>
-    <h3 class="app-titulo">Llévala en tu celular</h3>
-    <a id="app-btn" class="app-btn" href="#" rel="noopener">Descargar la app (APK)</a>
+<!-- botón "App Android" (escena final, al lado de Jugar) y su ventana emergente. Lo controla src/app-descarga.js -->
+<a id="app-abrir" class="app-abrir" href="#" rel="noopener" aria-label="App Android: descargar o ver cómo instalarla">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11.5l3 3 3-3M10 19h4"/></svg>
+  <span>App Android</span>
+</a>
+<div id="app-modal" class="app-modal" hidden>
+  <div class="app-ventana" role="dialog" aria-modal="true" aria-labelledby="app-titulo">
+    <button type="button" class="app-x" data-cerrar aria-label="Cerrar">&times;</button>
+    <h3 id="app-titulo" class="app-titulo">Llévala en tu celular</h3>
+    <div class="app-qr" id="app-qr" role="img" aria-label="Código QR para descargar la app Android"></div>
     <p class="app-ios">La app es solo para Android. En iPhone usa la página y el juego web.</p>
-    <details id="app-pasos" class="app-pasos">
-      <summary>Cómo instalarla · 3 pasos</summary>
-      <ol>
-        <li id="app-paso1">Escanea el QR o toca el botón.</li>
-        <li>Abre el archivo descargado. Si Android lo pide, permite «instalar apps desconocidas».</li>
-        <li>Si sale el aviso de Play Protect, elige «Instalar de todos modos».</li>
-      </ol>
-    </details>
+    <ol class="app-pasos">
+      <li>Escanea el QR con la cámara de tu celular Android.</li>
+      <li>Abre el archivo descargado. Si Android lo pide, permite «instalar apps desconocidas».</li>
+      <li>Si sale el aviso de Play Protect, elige «Instalar de todos modos».</li>
+    </ol>
     <p class="app-nota">App de uso educativo · APK sin firma de tienda</p>
+    <button type="button" class="app-cerrar" data-cerrar>Cerrar</button>
   </div>
-</section>
+</div>
 <div id="marker"><i></i><s></s><div class="tag"><b id="m-label"></b><em id="m-sub"></em></div></div>
 <div class="hint" id="hint">Arrastra el carro · Desliza para viajar</div>
 <div class="progress"><i id="bar"></i></div>
