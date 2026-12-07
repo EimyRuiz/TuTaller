@@ -1443,10 +1443,10 @@ function drawCars(pv, ph) {
   moveCars(pv, ph);
   cars3.r.render(cars3.sc, cars3.cam2);
 }
-// botón "Jugar" (por ahora solo avisa; luego lo conectamos con el juego)
-// botón "Jugar": si hay enlace del juego en CONFIG.gameUrl lo abre en otra pestaña; si no, avisa "Próximamente…"
+// botón "Jugar": si hay enlace en CONFIG.gameUrl abre el juego en la MISMA pestaña
+// (así el enlace "← Volver a la página" del juego regresa aquí sin dejar pestañas repetidas); si no, avisa "Próximamente…"
 $('play').addEventListener('click', () => {
-  if (CONFIG.gameUrl) { window.open(CONFIG.gameUrl, '_blank', 'noopener'); return; }
+  if (CONFIG.gameUrl) { location.href = CONFIG.gameUrl; return; }
   $('play').textContent = 'Próximamente…';
   setTimeout(() => { $('play').textContent = 'Jugar'; }, 1800);
 });

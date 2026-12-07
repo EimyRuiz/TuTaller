@@ -3,7 +3,7 @@ export const CONFIG = {
   contact: 'Escríbenos para tu diagnóstico', // ← texto del cierre
   make: 'AUDI', model: 'RS 6 AVANT GT', // ← nombre y modelo que salen arriba en la historia
   logo: '',                               // ← ruta de TU archivo de logo (ej. 'logo.svg' en public/). Vacío = no se muestra
-  gameUrl: '',                           // ← enlace del juego (ej. 'https://...'). Vacío = el botón "Jugar" dice "Próximamente…"
+  gameUrl: 'https://eimyruiz.github.io/TuTaller-Juego/', // ← enlace del juego. Vacío = el botón "Jugar" dice "Próximamente…"  // REVISAR: funciona cuando GitHub Pages esté activado en el repositorio TuTaller-Juego
   note: 'Ilustración conceptual: la caja es un modelo de referencia; el ECM y el TCM están dibujados de forma esquemática.',
 };
 
